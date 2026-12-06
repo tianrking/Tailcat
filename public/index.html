@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f7f7fa">
+  <title>Tailcat Console · 浏览器 SSH</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/xterm.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/xterm.js"></script>
+  <script defer src="vendor/addon-fit.js"></script>
+  <script defer src="i18n.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">›_</span> Tailcat<span class="brand-sub">Console</span></div>
+      <div class="top-actions">
+        <select id="language" aria-label="语言" data-i18n-label="language">
+          <option value="zh-CN">简体中文</option>
+          <option value="zh-TW">繁體中文</option>
+          <option value="en">English</option>
+        </select>
+        <button type="button" class="quiet top-help" data-guide data-i18n="guide">使用指南</button>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <section class="intro" aria-labelledby="main-title">
+      <p class="eyebrow"><span></span> TAILCAT WEB SSH</p>
+      <h1 id="main-title"><span class="heading" data-i18n="heading">远程终端</span><span aria-hidden="true">.</span></h1>
+      <p class="subtitle" data-i18n="subtitle">在浏览器里通过 Tailcat 连接你的服务器。</p>
+    </section>
+
+    <div class="workspace">
+      <section class="card settings" aria-labelledby="profile-title">
+        <header class="panel-top">
+          <div class="panel-icon" aria-hidden="true">↗</div>
+          <div><h2 id="profile-title" data-i18n="profile">连接设置</h2><p data-i18n="profileAbout">从服务器链接载入，或手动填写。</p></div>
+        </header>
+        <form id="connection" autocomplete="off" novalidate>
+          <fieldset id="fields">
+            <label for="address" data-i18n="address">Tailcat 地址</label>
+            <div class="address-line">
+              <input id="address" placeholder="tc…" type="password" maxlength="8192" required spellcheck="false">
+              <button id="show-address" type="button" class="mini" aria-label="显示地址" aria-pressed="false">显示</button>
+            </div>
+            <div class="row">
+              <div><label for="username" data-i18n="username">用户名</label><input id="username" placeholder="例如 ops" data-i18n-placeholder="userPlaceholder" maxlength="128" required spellcheck="false" autocapitalize="none"></div>
+              <div><label for="port" data-i18n="port">端口</label><input id="port" type="number" min="1" max="65535" value="22" required></div>
+            </div>
+            <div class="field-title"><label for="fingerprint" data-i18n="fingerprint">主机指纹</label><button type="button" class="hint" data-guide data-i18n-label="fingerprintHelp" aria-label="查看如何获取主机指纹">?</button></div>
+            <input id="fingerprint" placeholder="SHA256:…" maxlength="50" required spellcheck="false">
+            <label for="auth" data-i18n="auth">登录方式</label>
+            <select id="auth">
+              <option value="key" data-i18n="authKey">SSH 私钥</option>
+              <option value="password" data-i18n="authPassword">SSH 密码</option>
+            </select>
+            <div id="key-fields">
+              <label for="ssh-key" data-i18n="authKey">SSH 私钥</label>
+              <label class="file-picker" for="ssh-key">
+                <span class="file-icon" aria-hidden="true">↑</span><span class="filename" id="ssh-name">选择私钥文件</span>
+                <input id="ssh-key" type="file" required>
+              </label>
+            </div>
+            <div id="password-fields" hidden>
+              <label for="password" data-i18n="authPassword">SSH 密码</label>
+              <input id="password" type="password" disabled required>
+              <p class="field-help" data-i18n="passwordHelp">适用于服务端已允许密码认证的现有 SSH 服务。</p>
+            </div>
+            <details id="advanced">
+              <summary data-i18n="advanced">高级选项</summary>
+              <div id="passphrase-fields">
+                <label for="passphrase"><span data-i18n="passphrase">私钥口令</span> <span class="optional" data-i18n="optional">选填</span></label>
+                <input id="passphrase" type="password" placeholder="仅用于解密所选私钥" data-i18n-placeholder="passphraseHelp">
+              </div>
+              <label for="node-key"><span data-i18n="nodeKey">Tailcat 客户端身份</span> <span class="optional" data-i18n="optional">选填</span></label>
+              <label class="file-picker" for="node-key">
+                <span class="file-icon" aria-hidden="true">↑</span><span class="filename" id="node-name">选择身份 JSON</span>
+                <input id="node-key" type="file">
+              </label>
+              <p class="field-help" data-i18n="nodeKeyHelp">服务端启用 --allow 时使用。</p>
+            </details>
+          </fieldset>
+          <div class="actions">
+            <button class="primary" type="submit" id="connect"><span aria-hidden="true">↗</span> <span data-i18n="connect">连接服务器</span></button>
+            <button class="secondary" type="button" id="copy" data-i18n="copyLink">复制连接链接</button>
+          </div>
+          <p id="form-note" class="form-note" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card terminal-card" aria-labelledby="terminal-title">
+        <header class="terminal-top">
+          <div class="terminal-title"><span class="terminal-icon" aria-hidden="true">›_</span><h2 id="terminal-title" data-i18n="terminal">SSH 终端</h2></div>
+          <div class="terminal-tools">
+            <button class="terminal-button" type="button" id="clear" disabled data-i18n="clear">清屏</button>
+            <button class="terminal-button" type="button" id="expand" aria-pressed="false">全屏</button>
+            <button class="terminal-button disconnect" type="button" id="disconnect" hidden data-i18n="disconnect">断开</button>
+          </div>
+        </header>
+        <div class="terminal-body">
+          <div id="terminal" aria-label="远程 SSH 终端" data-i18n-label="remoteTerminal"></div>
+          <div class="terminal-idle" id="idle">
+            <div class="idle-icon" aria-hidden="true">›_</div>
+            <p id="idle-title">等待连接</p>
+            <p id="idle-description">连接成功后，即可在这里操作远程 Shell。</p>
+          </div>
+        </div>
+        <div id="terminal-keys" class="terminal-keys" aria-label="终端快捷键" data-i18n-label="keysLabel" hidden>
+          <button class="terminal-button" type="button" data-key="tab">Tab</button>
+          <button class="terminal-button" type="button" data-key="esc">Esc</button>
+          <button class="terminal-button" type="button" data-key="interrupt">Ctrl+C</button>
+          <button class="terminal-button" type="button" data-key="up" data-i18n-label="keyUp">↑</button>
+          <button class="terminal-button" type="button" data-key="down" data-i18n-label="keyDown">↓</button>
+          <button class="terminal-button" type="button" data-key="left" data-i18n-label="keyLeft">←</button>
+          <button class="terminal-button" type="button" data-key="right" data-i18n-label="keyRight">→</button>
+          <button class="terminal-button" type="button" data-key="enter">Enter</button>
+        </div>
+        <footer class="terminal-bottom">
+          <span class="state" data-state="idle" id="state" role="status"><i></i><span id="state-text">未连接</span></span>
+          <span class="path"><span data-i18n="browser">浏览器</span> <b>→</b> DERP <b>→</b> <span data-i18n="server">服务器</span></span>
+        </footer>
+      </section>
+    </div>
+
+    <footer class="page-footer">
+      <span><span class="lock" aria-hidden="true">◇</span> <span data-i18n="privacy">凭据仅用于当前连接</span></span>
+      <a href="https://github.com/tailscale/tailcat" rel="noreferrer" target="_blank"><span data-i18n="source">Tailcat 开源项目</span> <span aria-hidden="true">↗</span></a>
+    </footer>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <header><h2 id="guide-title" data-i18n="guideTitle">如何连接服务器</h2><form method="dialog"><button class="quiet" data-i18n="close" data-i18n-label="closeGuide">关闭</button></form></header>
+    <div class="guide-body">
+      <p class="guide-lead" data-i18n="guideLead"></p>
+      <section>
+        <h3 data-i18n="guideComputer"></h3>
+        <p data-i18n="guideKeyCreate"></p>
+        <div class="command"><pre><code id="command-key">ssh-keygen -t ed25519</code></pre><button class="quiet" type="button" data-copy-command="command-key" data-i18n="copyCommand">复制</button></div>
+        <p data-i18n="guideKeyFiles"></p>
+      </section>
+      <section>
+        <h3 data-i18n="guideServer"></h3>
+        <p data-i18n="guideServerInstall"></p>
+        <div class="guide-links">
+          <a class="guide-download" href="https://github.com/tailscale/tailcat/releases/tag/v0.8.0" target="_blank" rel="noreferrer" data-i18n="getTailcat"></a>
+          <a class="guide-download" href="start-tailcat.py" download data-i18n="getLauncher"></a>
+        </div>
+        <p data-i18n="guideBuiltIn"></p>
+        <div class="command"><pre><code id="command-key-server">python3 start-tailcat.py</code></pre><button class="quiet" type="button" data-copy-command="command-key-server" data-i18n="copyCommand">复制</button></div>
+        <details>
+          <summary data-i18n="guideUsePassword"></summary>
+          <p data-i18n="guidePasswordServer"></p>
+          <div class="command"><pre><code id="command-password-server">python3 start-tailcat.py --ssh-port 22 --host-public-key /etc/ssh/ssh_host_ed25519_key.pub --user your_user</code></pre><button class="quiet" type="button" data-copy-command="command-password-server" data-i18n="copyCommand">复制</button></div>
+          <p data-i18n="guidePasswordNotes"></p>
+        </details>
+        <p data-i18n="guideServerResult"></p>
+      </section>
+      <section>
+        <h3 data-i18n="guideClient"></h3>
+        <p data-i18n="guideClientUse"></p>
+        <p data-i18n="guidePhone"></p>
+        <p class="guide-note" data-i18n="guideLinkPrivacy"></p>
+      </section>
+      <details id="troubleshooting">
+        <summary data-i18n="troubleshooting"></summary>
+        <ul>
+          <li data-i18n="troubleshootRelay"></li>
+          <li data-i18n="troubleshootFingerprint"></li>
+          <li data-i18n="troubleshootAuth"></li>
+          <li data-i18n="troubleshootPhone"></li>
+        </ul>
+      </details>
+      <details>
+        <summary data-i18n="guideOtherProtocols"></summary>
+        <p data-i18n="guideProtocols"></p>
+      </details>
+      <p id="guide-note" class="form-note" role="status"></p>
+    </div>
+  </dialog>
+  <dialog id="copy-dialog" aria-labelledby="copy-title">
+    <header><h2 id="copy-title" data-i18n="copyLink">复制连接链接</h2><form method="dialog"><button class="quiet" data-i18n="close">关闭</button></form></header>
+    <div class="guide-body">
+      <p data-i18n="copyManual"></p>
+      <textarea id="manual-link" readonly rows="4" data-i18n-label="copyLink"></textarea>
+    </div>
+  </dialog>
+</body>
+</html>

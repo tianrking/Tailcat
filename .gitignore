@@ -1,0 +1,14 @@
+# Generated browser engine
+/public/tailcat.wasm
+/public/vendor/wasm_exec.js
+/public/vendor/LICENSE-go
+
+# Local tooling and server credentials
+/.vercel/
+/.env
+/.env.*
+__pycache__/
+*.pyc
+*.private.json
+*.pem
+*.key
